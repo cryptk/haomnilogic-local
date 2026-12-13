@@ -46,6 +46,29 @@ This addon is not complete, initially I am implementing all functionality for th
     - Adjust timed percent target
 - Schedules
     - Restore Idle button to revert pool to configured schedule
+- Countdown timers (pumps, filter pumps and relays)
+    - `omnilogic_local.run_for` action: turn on for a set time, kept by the OmniLogic itself
+
+### Countdown timers
+`omnilogic_local.run_for` turns a pump, filter pump or relay switch on with the same one-off countdown timer
+as the Hayward app. The controller turns the equipment off when it runs out, so it still stops if Home
+Assistant or the network goes down.
+
+```yaml
+action: omnilogic_local.run_for
+target:
+  entity_id: switch.omnilogic_pool_water_ft
+data:
+  duration: "00:30:00"   # 1 minute to 23:59, whole minutes
+  speed: medium          # pumps/filters only: low, medium, high or a percentage; default is the last speed
+```
+
+- Sending it again replaces the remaining time; it does not add to it.
+- Any later on/off or speed command, from Home Assistant or the Hayward app, replaces the timer.
+- The controller does not report how much time is left, and the app does not show timers set this way. The
+  switch's `timer_ends_at` attribute is the end Home Assistant expects; it clears when the time is up, on a
+  plain on/off from Home Assistant, or when the equipment is seen off more than a minute after the timer started.
+- Starting a filter pump timer from idle primes the pump, as any start does.
 
 ## Known Limitations
 Aside from not yet supporting all hardware that exists within the OmniLogic, there is currently a limitation of one installation of the integration.  This means one omnilogic per Home Assistant install.  I may be able to lift this limitation later, but it's low on the priority list.

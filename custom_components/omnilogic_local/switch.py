@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from pyomnilogic_local import Bow, Chlorinator, Filter, Group, Pump, Relay, Schedule
 from pyomnilogic_local.omnitypes import (
@@ -14,6 +17,7 @@ from pyomnilogic_local.omnitypes import (
 )
 
 from .const import DOMAIN, KEY_COORDINATOR
+from .countdown import RUN_FOR_SCHEMA, SERVICE_RUN_FOR, CountdownTimerMixin
 from .entity import OmniLogicEntity
 from .typing import OmniLogicEquipment
 
@@ -67,6 +71,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     async_add_entities(entities)
 
+    # Countdown timer kept by the controller; only relays, pumps and filters implement it.
+    platform = entity_platform.async_get_current_platform()
+    platform.async_register_entity_service(SERVICE_RUN_FOR, RUN_FOR_SCHEMA, "async_run_for")
+
 
 class OmniLogicSwitchEntity[T: OmniLogicEquipment](OmniLogicEntity[T], SwitchEntity):
     """Base class for switch entities in the OmniLogic integration."""
@@ -82,23 +90,36 @@ class OmniLogicSwitchEntity[T: OmniLogicEquipment](OmniLogicEntity[T], SwitchEnt
         """Turn the entity on."""
         if hasattr(self.equipment, "turn_on"):
             await self.equipment.turn_on()
+            if isinstance(self, CountdownTimerMixin):
+                self.clear_countdown()
             self.coordinator.do_next_refresh_after()
         else:
             msg = f"turn_on not implemented for equipment type: {type(self.equipment)}"
             raise NotImplementedError(msg)
 
+    async def async_run_for(self, duration: timedelta, speed: str | int | None = None) -> None:
+        """Countdown timers exist only for relays, pumps and filters, which override this."""
+        msg = f"{self.entity_id} does not support countdown timers (only relays, pumps and filters do)"
+        raise ServiceValidationError(msg)
+
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the entity off."""
         if hasattr(self.equipment, "turn_off"):
             await self.equipment.turn_off()
+            if isinstance(self, CountdownTimerMixin):
+                self.clear_countdown()
             self.coordinator.do_next_refresh_after()
         else:
             msg = f"turn_off not implemented for equipment type: {type(self.equipment)}"
             raise NotImplementedError(msg)
 
 
-class OmniLogicRelaySwitchEntity(OmniLogicSwitchEntity[Relay]):
+class OmniLogicRelaySwitchEntity(CountdownTimerMixin[Relay], OmniLogicSwitchEntity[Relay]):
     """Switch entity for general relays (excluding valve actuators)."""
+
+    @property
+    def _extra_state_attributes(self) -> dict[str, Any]:
+        return self._countdown_attributes
 
     @property
     def icon(self) -> str | None:
@@ -110,15 +131,19 @@ class OmniLogicRelaySwitchEntity(OmniLogicSwitchEntity[Relay]):
                 return "mdi:toggle-switch-variant" if self.is_on else "mdi:toggle-switch-variant-off"
 
 
-class OmniLogicPumpSwitchEntity(OmniLogicSwitchEntity[Pump]):
+class OmniLogicPumpSwitchEntity(CountdownTimerMixin[Pump], OmniLogicSwitchEntity[Pump]):
     """Switch entity for pumps."""
+
+    @property
+    def _extra_state_attributes(self) -> dict[str, Any]:
+        return self._countdown_attributes
 
     @property
     def icon(self) -> str | None:
         return "mdi:pump" if self.is_on else "mdi:pump-off"
 
 
-class OmniLogicFilterSwitchEntity(OmniLogicSwitchEntity[Filter]):
+class OmniLogicFilterSwitchEntity(CountdownTimerMixin[Filter], OmniLogicSwitchEntity[Filter]):
     """Switch entity for filters."""
 
     @property
@@ -130,7 +155,7 @@ class OmniLogicFilterSwitchEntity(OmniLogicSwitchEntity[Filter]):
         return {
             "omni_filter_state": str(self.equipment.state),
             "omni_why_on": str(self.equipment.why_on),
-        }
+        } | self._countdown_attributes
 
 
 class OmniLogicChlorinatorSwitchEntity(OmniLogicSwitchEntity[Chlorinator]):
@@ -212,6 +237,11 @@ class OmniLogicSpilloverSwitchEntity(OmniLogicEntity[Bow], SwitchEntity):
     def is_on(self) -> bool | None:
         """Check if spillover is currently active."""
         return self.filter.valve_position == FilterValvePosition.SPILLOVER
+
+    async def async_run_for(self, duration: timedelta, speed: str | int | None = None) -> None:
+        """Spillover has its own timer command (SetUISpilloverCmd), not wired up here."""
+        msg = f"{self.entity_id} does not support countdown timers (only relays, pumps and filters do)"
+        raise ServiceValidationError(msg)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the entity on."""

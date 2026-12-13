@@ -31,5 +31,21 @@
                 }
             }
         }
+    },
+    "services": {
+        "run_for": {
+            "name": "Run for",
+            "description": "Turns a pump, filter or relay on with a countdown timer kept by the OmniLogic controller, which turns it off when the time runs out even if Home Assistant is offline. Sending it again replaces the remaining time. Any later on/off or speed command, from Home Assistant or the Hayward app, replaces the timer.",
+            "fields": {
+                "duration": {
+                    "name": "Duration",
+                    "description": "How long to run, in whole minutes (1 minute to 23 hours 59 minutes)."
+                },
+                "speed": {
+                    "name": "Speed",
+                    "description": "Pumps and filters only: a percentage, or low, medium or high. Defaults to the last speed used."
+                }
+            }
+        }
     }
 }

@@ -25,6 +25,12 @@ dev = [
     "prek>=0.3.9",
 ]
 
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+
 [tool.codespell]
 ignore-words-list = ["hass"]
 
