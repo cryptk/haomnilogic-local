@@ -1,8 +1,10 @@
 {
   "recommendations": [
     "ms-python.python",
-    "ms-python.black-formatter",
     "ms-python.mypy-type-checker",
-    "esbenp.prettier-vscode"
+    "esbenp.prettier-vscode",
+    "openai.chatgpt",
+    "datakurre.devenv",
+    "sonarsource.sonarlint-vscode"
   ]
 }
