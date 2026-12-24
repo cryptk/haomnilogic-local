@@ -6,7 +6,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 import homeassistant.helpers.config_validation as cv
-import voluptuous as vol
+import probatio
 from homeassistant.config_entries import ConfigFlow, OptionsFlow
 from homeassistant.const import CONF_IP_ADDRESS, CONF_NAME, CONF_PORT, CONF_TIMEOUT
 from homeassistant.core import callback
@@ -21,12 +21,12 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-STEP_USER_DATA_SCHEMA = vol.Schema(
+STEP_USER_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_IP_ADDRESS): cv.string,
-        vol.Required(CONF_NAME, default="Omnilogic"): cv.string,
-        vol.Optional(CONF_PORT, default=10444): cv.port,
-        vol.Optional(CONF_TIMEOUT, default=5.0): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=10.0)),
+        probatio.Required(CONF_IP_ADDRESS): cv.string,
+        probatio.Required(CONF_NAME, default="Omnilogic"): cv.string,
+        probatio.Optional(CONF_PORT, default=10444): cv.port,
+        probatio.Optional(CONF_TIMEOUT, default=5.0): probatio.All(probatio.Coerce(float), probatio.Range(min=0.5, max=10.0)),
     }
 )
 
@@ -68,12 +68,12 @@ class OptionsFlowHandler(OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(CONF_IP_ADDRESS, default=self.config_entry.data[CONF_IP_ADDRESS]): cv.string,
-                    vol.Required(CONF_PORT, default=self.config_entry.data[CONF_PORT]): cv.port,
-                    vol.Required(CONF_TIMEOUT, default=self.config_entry.data[CONF_TIMEOUT]): vol.All(
-                        vol.Coerce(float), vol.Range(min=0.5, max=10.0)
+                    probatio.Required(CONF_IP_ADDRESS, default=self.config_entry.data[CONF_IP_ADDRESS]): cv.string,
+                    probatio.Required(CONF_PORT, default=self.config_entry.data[CONF_PORT]): cv.port,
+                    probatio.Required(CONF_TIMEOUT, default=self.config_entry.data[CONF_TIMEOUT]): probatio.All(
+                        probatio.Coerce(float), probatio.Range(min=0.5, max=10.0)
                     ),
                 }
             ),
