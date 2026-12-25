@@ -45,7 +45,7 @@ class OmniLogicWaterHeaterEntity(OmniLogicEntity[Heater], WaterHeaterEntity):
         super().__init__(coordinator, equipment)
 
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         # Heaters always return their values in Fahrenheit, no matter what units the system is set to
         # https://github.com/cryptk/haomnilogic-local/issues/96
         return UnitOfTemperature.FAHRENHEIT
@@ -59,11 +59,11 @@ class OmniLogicWaterHeaterEntity(OmniLogicEntity[Heater], WaterHeaterEntity):
         return self.equipment.max_temp
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         return self.equipment.current_set_point
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         # Get the body of water to retrieve the current water temperature
         if self.equipment.bow_id is None:
             return None
@@ -79,7 +79,9 @@ class OmniLogicWaterHeaterEntity(OmniLogicEntity[Heater], WaterHeaterEntity):
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set target temperature."""
-        await self.equipment.set_temperature(int(kwargs[ATTR_TEMPERATURE]))
+        # HA converts the setpoint to Fahrenheit before calling us (21 °C arrives as 69.8 °F),
+        # so round rather than truncate
+        await self.equipment.set_temperature(round(kwargs[ATTR_TEMPERATURE]))
         self.coordinator.do_next_refresh_after()
 
     async def async_set_operation_mode(self, operation_mode: str) -> None:
@@ -104,14 +106,17 @@ class OmniLogicWaterHeaterEntity(OmniLogicEntity[Heater], WaterHeaterEntity):
             "omni_solar_set_point": self.equipment.solar_set_point,
             "omni_why_on": self.equipment.why_on,
         }
-        for _, system_id, heater_equip in self.equipment.heater_equipment.items():
+        # EquipmentDict.items() yields (system_id, name, equipment)
+        for system_id, _, heater_equip in self.equipment.heater_equipment.items():
             name = heater_equip.name or "unknown"
             prefix = f"omni_heater_equip_{name}_"
+            current_temp = heater_equip.current_temp
             extra_state_attributes |= {
                 f"{prefix}_enabled": heater_equip.enabled,
                 f"{prefix}_system_id": system_id,
                 f"{prefix}_bow_id": heater_equip.bow_id,
                 f"{prefix}_state": str(heater_equip.state),
-                f"{prefix}_current_temp": heater_equip.current_temp,
+                # The same invalid readings the temperature sensors filter out
+                f"{prefix}_current_temp": current_temp if current_temp not in [-1, 255, 65535] else None,
             }
         return extra_state_attributes
