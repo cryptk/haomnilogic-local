@@ -1,6 +1,6 @@
 version = 1
 revision = 5
-requires-python = ">=3.14.2"
+requires-python = ">=3.14.10"
 resolution-markers = [
     "python_full_version >= '3.15'",
     "python_full_version < '3.15'",
@@ -2312,15 +2312,15 @@ wheels = [
 
 [[package]]
 name = "python-omnilogic-local"
-version = "5.0.2"
+version = "5.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "xmltodict" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6a/27/8155c287ffece0b52361bd3e20f5cc72ead41b33a709fc68df55ff9fbdd6/python_omnilogic_local-5.0.2.tar.gz", hash = "sha256:38a9f810fabf81ade5ab07a3ca6faa31fce6da0f587d2ab7126577741e5c8855", size = 86165, upload-time = "2026-09-07T21:11:06.974Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cb/9e/ffa4c03d61b67325592ca5ae01c22003947787d790850386a632845d4599/python_omnilogic_local-5.1.0.tar.gz", hash = "sha256:ee56e88006e913b73e8f83b0b405c9ca6bbdde9951e6f0688774f2cfde23b8df", size = 96037, upload-time = "2026-12-24T19:48:52.099Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/59/6a/5fef5de5693d415716c0d5079f2bc78e5fc35cb1291db04f3cb644a53ef1/python_omnilogic_local-5.0.2-py3-none-any.whl", hash = "sha256:053903bd757ba7f8ffc0700e912f8983a92cc1be7090f2ee446721026d5fe076", size = 120802, upload-time = "2026-09-07T21:11:05.586Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/52/3da315b0847baa93f999f54c974bffdbcdf5f49b0edafc7767259949ef10/python_omnilogic_local-5.1.0-py3-none-any.whl", hash = "sha256:2c86e23574779553c12e2b75f6e03213873f41f65f32c4b6dac205e76b6eab04", size = 124983, upload-time = "2026-12-24T19:48:50.412Z" },
 ]
 
 [[package]]

@@ -6,10 +6,11 @@ from typing import TYPE_CHECKING, Any, Callable, cast
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import UnitOfPower, UnitOfRatio, UnitOfTemperature
-from pyomnilogic_local import CSAD, Backyard, Bow, Chlorinator, Filter, HeaterEquipment, Sensor
+from pyomnilogic_local import CSAD, Backyard, Bow, Chlorinator, ChlorinatorEquipment, Filter, HeaterEquipment, Sensor
 from pyomnilogic_local.omnitypes import ChlorinatorDispenserType, CSADMode, FilterState, HeaterType, SensorType
 
 from .const import BACKYARD_SYSTEM_ID, DOMAIN, KEY_COORDINATOR
+from .coordinator import OmniLogicChlorinatorDiagnosticsCoordinator
 from .entity import OmniLogicEntity
 from .typing import OmniLogicEquipment
 
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
     from homeassistant.helpers.typing import StateType
+    from pyomnilogic_local.models import ChlorinatorMeasurement
 
     from .coordinator import OmniLogicCoordinator
 
@@ -202,6 +204,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
                     "Your system has an unsupported chlorinator, please raise an issue: https://github.com/cryptk/haomnilogic-local/issues"
                 )
 
+    # Create cell temperature sensors for the physical cells of salt chlorinators
+    salt_cells = [
+        cell
+        for _, _, chlorinator in coordinator.omni.all_chlorinators.items()
+        if chlorinator.dispenser_type == ChlorinatorDispenserType.SALT
+        for _, _, cell in chlorinator.chlorinator_equipment.items()
+    ]
+    if salt_cells:
+        diagnostics = OmniLogicChlorinatorDiagnosticsCoordinator(hass, entry, coordinator.omni, salt_cells)
+        entities.extend(
+            OmniLogicChlorinatorCellTemperatureSensorEntity(coordinator=coordinator, equipment=cell, diagnostics=diagnostics)
+            for cell in salt_cells
+        )
+        # Fetched in the background so that a controller which does not answer this request cannot hold up the setup
+        entry.async_create_background_task(hass, diagnostics.async_refresh(), "omnilogic_local chlorinator diagnostics")
+
     # Create pH and ORP sensors for CSAD systems
     for _, _, csad in coordinator.omni.all_csads.items():
         entities.extend(
@@ -294,6 +312,45 @@ class OmniLogicSolarTemperatureSensorEntity(OmniLogicTemperatureSensorEntity[Hea
         temp = self.sensed_equipment.current_temp
         # There are some cases where the Omnilogic returns invalid temperature readings
         return temp if temp not in [-1, 255, 65535] else None
+
+
+class OmniLogicChlorinatorCellTemperatureSensorEntity(OmniLogicEntity[ChlorinatorEquipment], SensorEntity):
+    """Sensor entity for the water temperature measured inside a chlorinator cell."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfTemperature.FAHRENHEIT
+
+    def __init__(
+        self,
+        coordinator: OmniLogicCoordinator,
+        equipment: ChlorinatorEquipment,
+        diagnostics: OmniLogicChlorinatorDiagnosticsCoordinator,
+    ) -> None:
+        super().__init__(coordinator, equipment)
+        self.diagnostics = diagnostics
+        self._attr_name = f"{equipment.name} Cell Temperature"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self.diagnostics.async_add_listener(self.async_write_ha_state))
+
+    @property
+    def _measurement(self) -> ChlorinatorMeasurement | None:
+        if self.system_id is None:
+            return None
+        return (self.diagnostics.data_or_none or {}).get(self.system_id)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.diagnostics.last_update_success and self._measurement is not None
+
+    @property
+    def native_value(self) -> float | None:
+        # The controller reports a raw value of 0 when the cell is off, which is not a real temperature
+        if self._measurement is None or self._measurement.cell_temperature_raw == 0:
+            return None
+        return self._measurement.cell_temperature_f
 
 
 class OmniLogicSensorEntity[EquipmentType: OmniLogicEquipment](OmniLogicEntity[EquipmentType], SensorEntity):
