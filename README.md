@@ -69,6 +69,8 @@ data:
   switch's `timer_ends_at` attribute is the end Home Assistant expects; it clears when the time is up, on a
   plain on/off from Home Assistant, or when the equipment is seen off more than a minute after the timer started.
 - Starting a filter pump timer from idle primes the pump, as any start does.
+- If a filter pump timer runs out while one of its schedules is active, the schedule takes over and the pump keeps
+  running instead of turning off.
 
 ## Known Limitations
 Aside from not yet supporting all hardware that exists within the OmniLogic, there is currently a limitation of one installation of the integration.  This means one omnilogic per Home Assistant install.  I may be able to lift this limitation later, but it's low on the priority list.
