@@ -1,0 +1,16 @@
+run_for:
+  target:
+    entity:
+      integration: omnilogic_local
+      domain: switch
+  fields:
+    duration:
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+    speed:
+      required: false
+      example: medium
+      selector:
+        text:
