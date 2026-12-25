@@ -44,6 +44,7 @@ This addon is not complete, initially I am implementing all functionality for th
     - Timed Percent control (no ORP control yet)
     - Enable/Disable
     - Adjust timed percent target
+    - Cell temperature (salt cells)
 - Schedules
     - Restore Idle button to revert pool to configured schedule
 

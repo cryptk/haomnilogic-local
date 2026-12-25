@@ -10,6 +10,8 @@ KEY_COORDINATOR: Final[str] = "coordinator"
 
 SCAN_INTERVAL = timedelta(seconds=10)
 UPDATE_DELAY_SECONDS: Final[float] = 1.5
+# Chlorinator diagnostics are a separate request per cell and change slowly, so they are polled less often than the telemetry
+CHLORINATOR_DIAGNOSTICS_SCAN_INTERVAL = timedelta(seconds=60)
 
 # According to Hayward docs, the backyard always has a system id of 0
 BACKYARD_SYSTEM_ID: Final[int] = 0
